@@ -1,0 +1,22 @@
+{
+  "name": "corsair-xeneon-edge",
+  "version": "0.1.0",
+  "description": "Configure and control the Corsair XENEON EDGE touchscreen on Hyprland/Omarchy.",
+  "author": {
+    "name": "amitcpatel"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Corsair Xeneon Edge",
+    "shortDescription": "Control the XENEON EDGE display and touch input.",
+    "longDescription": "Auto-detects the XENEON EDGE and its USB digitizer, maps touch correctly, and controls brightness, power, orientation, and workspaces on Omarchy.",
+    "developerName": "amitcpatel",
+    "category": "Developer Tools",
+    "capabilities": ["Local display control", "Touch mapping", "Interactive menu"],
+    "defaultPrompt": [
+      "Show my XENEON EDGE status.",
+      "Map touch to my XENEON EDGE.",
+      "Open the XENEON EDGE controls."
+    ]
+  }
+}

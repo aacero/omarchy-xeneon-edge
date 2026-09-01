@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+MAIN="$HYPR_DIR/hyprland.lua"
+sed -i '/-- Corsair XENEON EDGE touchscreen integration\./d;/dofile(os.getenv("HOME") .. "\/.config\/hypr\/xeneon-edge.lua")/d' "$MAIN"
+rm -f "$HYPR_DIR/xeneon-edge.lua" "${XDG_DATA_HOME:-$HOME/.local/share}/applications/xeneon-edge.desktop" "$HOME/.local/bin/xeneon-edge"
+hyprctl reload >/dev/null
+printf 'Removed XENEON EDGE control integration. User settings remain in ~/.config/xeneon-edge.\n'

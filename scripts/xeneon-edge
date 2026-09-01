@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP="XENEON EDGE"
+PLUGIN_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/xeneon-edge"
+STATE_FILE="$STATE_DIR/settings"
+
+notify() { command -v notify-send >/dev/null && notify-send "$APP" "$1" || printf '%s\n' "$1"; }
+fail() { printf 'xeneon-edge: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null || fail "Missing required command: $1"; }
+
+monitor_json() {
+  hyprctl -j monitors all | jq -c '[.[] | select((.model // "") | ascii_upcase == "XENEON EDGE")][0] // empty'
+}
+
+output_name() {
+  local value
+  value="$(monitor_json | jq -r '.name // empty')"
+  [[ -n "$value" ]] || fail "XENEON EDGE monitor not detected"
+  printf '%s\n' "$value"
+}
+
+touch_name() {
+  local value
+  value="$(hyprctl -j devices | jq -r '[.touch[].name | select(test("wch\\.cn-touchscreen|xeneon|touchscreen"; "i"))][0] // empty')"
+  [[ -n "$value" ]] || fail "XENEON EDGE-compatible USB touchscreen not detected"
+  printf '%s\n' "$value"
+}
+
+lua_apply() {
+  local output touch enabled="${1:-true}"
+  output="$(output_name)"; touch="$(touch_name)"
+  hyprctl eval "hl.device({ name = \"$touch\", output = \"$output\", enabled = $enabled })" >/dev/null
+  mkdir -p "$STATE_DIR"
+  if [[ -f "$STATE_FILE" ]]; then
+    awk -v value="$enabled" 'BEGIN { found=0 } /^ENABLED=/ { print "ENABLED=" value; found=1; next } { print } END { if (!found) print "ENABLED=" value }' "$STATE_FILE" > "$STATE_FILE.tmp"
+    mv "$STATE_FILE.tmp" "$STATE_FILE"
+  else
+    printf 'OUTPUT=%s\nTOUCH=%s\nENABLED=%s\n' "$output" "$touch" "$enabled" > "$STATE_FILE"
+  fi
+}
+
+touch_enabled() {
+  if [[ -f "$STATE_FILE" ]]; then
+    local value
+    value="$(awk -F= '$1 == "ENABLED" { print $2; exit }' "$STATE_FILE")"
+    [[ "$value" == false ]] && printf 'false\n' || printf 'true\n'
+  else
+    printf 'true\n'
+  fi
+}
+
+ddc_display() {
+  local output
+  output="$(output_name)"
+  ddcutil detect --brief 2>/dev/null | awk -v connector="$output" '
+    $1 == "Display" { display=$2 }
+    $1 == "DRM" && $2 == "connector:" && $3 ~ ("-" connector "$") { print display; exit }
+  '
+}
+
+write_state() {
+  local output touch transform="${1:-0}" json
+  json="$(monitor_json)"; output="$(jq -r .name <<<"$json")"; touch="$(touch_name)"
+  mkdir -p "$STATE_DIR"
+  printf 'OUTPUT=%q\nTOUCH=%q\nMODE=%q\nPOSITION=%q\nSCALE=%q\nTRANSFORM=%q\nENABLED=true\n' \
+    "$output" "$touch" "$(jq -r '"\(.width)x\(.height)@\(.refreshRate)"' <<<"$json")" \
+    "$(jq -r '"\(.x)x\(.y)"' <<<"$json")" "$(jq -r .scale <<<"$json")" "$transform" > "$STATE_FILE"
+}
+
+rotate() {
+  local transform json output mode position scale
+  case "${1:-}" in normal) transform=0;; right) transform=1;; inverted) transform=2;; left) transform=3;; *) fail "rotate expects normal, left, right, or inverted";; esac
+  json="$(monitor_json)"; output="$(jq -r .name <<<"$json")"
+  mode="$(jq -r '"\(.width)x\(.height)@\(.refreshRate)"' <<<"$json")"
+  position="$(jq -r '"\(.x)x\(.y)"' <<<"$json")"; scale="$(jq -r .scale <<<"$json")"
+  hyprctl eval "hl.monitor({ output = \"$output\", mode = \"$mode\", position = \"$position\", scale = $scale, transform = $transform })" >/dev/null
+  lua_apply true
+  write_state "$transform"
+  notify "Orientation set to $1"
+}
+
+brightness() {
+  command -v ddcutil >/dev/null || fail "ddcutil is required for hardware brightness"
+  local display current target="${1:-get}"
+  display="$(ddc_display)"; [[ -n "$display" ]] || fail "No DDC/CI channel found for the XENEON EDGE"
+  current="$(ddcutil --display "$display" getvcp 10 --terse 2>/dev/null | awk '{print $4}')"
+  [[ "$current" =~ ^[0-9]+$ ]] || fail "The XENEON EDGE did not expose VCP brightness control"
+  case "$target" in get) printf '%s%%\n' "$current"; return;; up) target=$((current + 10));; down) target=$((current - 10));; esac
+  [[ "$target" =~ ^[0-9]+$ ]] || fail "brightness expects get, up, down, or 0..100"
+  (( target < 0 )) && target=0; (( target > 100 )) && target=100
+  ddcutil --display "$display" setvcp 10 "$target" >/dev/null
+  notify "Brightness: $target%"
+}
+
+power() {
+  local output state="${1:-toggle}"
+  output="$(output_name)"
+  if [[ "$state" == toggle ]]; then
+    [[ "$(monitor_json | jq -r .dpmsStatus)" == true ]] && state=off || state=on
+  fi
+  [[ "$state" == on || "$state" == off ]] || fail "power expects on, off, or toggle"
+  hyprctl dispatch dpms "$state" "$output" >/dev/null
+  notify "Display power: $state"
+}
+
+status() {
+  local json output touch enabled ddc="unavailable"
+  json="$(monitor_json)"; output="$(jq -r .name <<<"$json")"; touch="$(touch_name)"; enabled="$(touch_enabled)"
+  if command -v ddcutil >/dev/null; then ddc="$(brightness get 2>/dev/null || printf 'unsupported')"; fi
+  jq -n --arg output "$output" --arg touch "$touch" --arg enabled "$enabled" --arg brightness "$ddc" \
+    --argjson monitor "$json" '{connected:true, output:$output, model:$monitor.model, serial:$monitor.serial, resolution:(($monitor.width|tostring)+"x"+($monitor.height|tostring)), scale:$monitor.scale, transform:$monitor.transform, dpms:$monitor.dpmsStatus, workspace:$monitor.activeWorkspace.name, touch_device:$touch, touch_enabled:($enabled=="true"), brightness:$brightness}'
+}
+
+menu() {
+  command -v zenity >/dev/null || fail "zenity is required for the graphical menu"
+  local action
+  action="$(zenity --list --title="$APP Control" --width=460 --height=500 --column="Action" \
+    "Show status" "Map and enable touch" "Toggle touch" "Brightness +10" "Brightness -10" \
+    "Power toggle" "Rotate normal" "Rotate left" "Rotate right" "Move workspace here" "Run diagnostics" 2>/dev/null || true)"
+  case "$action" in
+    "Show status") status | zenity --text-info --title="$APP Status" --width=560 --height=420;;
+    "Map and enable touch") lua_apply true; notify "Touch mapped to $(output_name)";;
+    "Toggle touch") "$0" touch toggle;;
+    "Brightness +10") brightness up;; "Brightness -10") brightness down;;
+    "Power toggle") power toggle;; "Rotate normal") rotate normal;; "Rotate left") rotate left;; "Rotate right") rotate right;;
+    "Move workspace here") local ws; ws="$(zenity --entry --title="$APP" --text="Workspace number")"; "$0" workspace "$ws";;
+    "Run diagnostics") "$0" doctor | zenity --text-info --title="$APP Diagnostics" --width=700 --height=520;;
+  esac
+}
+
+install_plugin() { exec "$PLUGIN_ROOT/scripts/install"; }
+
+need jq; need hyprctl
+case "${1:-status}" in
+  status) status;; apply) lua_apply true; notify "Touch mapped to $(output_name)";;
+  touch)
+    case "${2:-toggle}" in on) lua_apply true;; off) lua_apply false;; toggle) [[ "$(touch_enabled)" == true ]] && lua_apply false || lua_apply true;; *) fail "touch expects on, off, or toggle";; esac
+    notify "Touch $([[ "$(touch_enabled)" == true ]] && printf enabled || printf disabled)";;
+  brightness) brightness "${2:-get}";; power) power "${2:-toggle}";; rotate) rotate "${2:-normal}";;
+  workspace) [[ "${2:-}" =~ ^[0-9]+$ ]] || fail "workspace expects a number"; hyprctl dispatch moveworkspacetomonitor "${2} $(output_name)" >/dev/null;;
+  menu) menu;; install) install_plugin;; uninstall) exec "$PLUGIN_ROOT/scripts/uninstall";;
+  doctor) status; printf '\nUSB devices:\n'; lsusb | grep -Ei 'corsair|touchscreen' || true; printf '\nDDC/CI:\n'; ddcutil detect --brief 2>&1 || true; printf '\nHyprland errors:\n'; hyprctl configerrors;;
+  *) fail "unknown command: $1";;
+esac

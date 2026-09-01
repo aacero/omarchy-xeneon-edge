@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.amitcpatel.xeneon-edge",
+  "name": "Corsair XENEON EDGE Control",
+  "version": "1.0.0",
+  "author": "p7um",
+  "description": "Maps and controls the Corsair XENEON EDGE touchscreen secondary display.",
+  "kinds": [
+    "menu",
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Menu.qml",
+    "service": "Service.qml"
+  }
+}
