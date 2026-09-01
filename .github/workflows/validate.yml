@@ -1,0 +1,24 @@
+name: Validate plugin
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON
+        run: |
+          jq -e '.schemaVersion == 1' manifest.json
+          jq -e '.id == "io.github.amitcpatel.xeneon-edge"' manifest.json
+          jq -e '.kinds | index("menu") and index("service")' manifest.json
+          jq -e '.entryPoints.menu == "Menu.qml" and .entryPoints.service == "Service.qml"' manifest.json
+      - name: Validate shell scripts
+        run: bash -n scripts/*
+      - name: Check required files
+        run: test -f README.md -a -f LICENSE -a -f manifest.json -a -f Menu.qml -a -f Service.qml
