@@ -60,6 +60,16 @@ The plugin stores only control state in `~/.config/xeneon-edge/settings`. You ma
 
 The plugin runs locally and makes no network requests. It invokes `hyprctl` for input/display control, `ddcutil` for optional monitor brightness, and desktop notification/menu tools. Omarchy plugins execute as unsandboxed user code; review the source before installation.
 
+Device metadata is validated and encoded before entering Hyprland's Lua evaluator. State is limited to a typed Boolean in an owner-only directory and is written through a secure temporary file plus atomic rename. The Omarchy service bounds captured output to 4 KiB and terminates controller commands after 10 seconds.
+
+## Development
+
+Run the adversarial metadata and state-file tests with:
+
+```bash
+tests/test-security.sh
+```
+
 ## License
 
 MIT

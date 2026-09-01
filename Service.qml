@@ -9,11 +9,13 @@ Item {
   property var manifest: null
   readonly property string controller: Quickshell.env("HOME") + "/.config/omarchy/plugins/io.github.amitcpatel.xeneon-edge/scripts/xeneon-edge"
   property string lastResult: "not run"
+  readonly property int maxResultBytes: 4096
 
   function run(args) {
     if (controlProcess.running) return "busy"
-    controlProcess.command = [controller].concat(args)
+    controlProcess.command = ["timeout", "--signal=TERM", "10s", "bash", "-c", "set -o pipefail; \"$@\" 2>&1 | head -c 4096", "xeneon-edge", controller].concat(args)
     controlProcess.running = true
+    deadline.restart()
     return "started"
   }
 
@@ -21,11 +23,18 @@ Item {
     id: controlProcess
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root.lastResult = text.trim()
+      onStreamFinished: root.lastResult = text.slice(0, root.maxResultBytes).trim()
     }
-    stderr: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: if (text.trim()) root.lastResult = text.trim()
+    onExited: deadline.stop()
+  }
+
+  Timer {
+    id: deadline
+    interval: 12000
+    repeat: false
+    onTriggered: {
+      if (controlProcess.running) controlProcess.running = false
+      root.lastResult = "command timed out"
     }
   }
 

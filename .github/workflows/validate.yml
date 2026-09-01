@@ -11,7 +11,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validate JSON
         run: |
           jq -e '.schemaVersion == 1' manifest.json
@@ -19,6 +19,9 @@ jobs:
           jq -e '.kinds | index("menu") and index("service")' manifest.json
           jq -e '.entryPoints.menu == "Menu.qml" and .entryPoints.service == "Service.qml"' manifest.json
       - name: Validate shell scripts
-        run: bash -n scripts/*
+        run: |
+          bash -n scripts/* tests/*.sh
+          shellcheck scripts/* tests/*.sh
+          tests/test-security.sh
       - name: Check required files
         run: test -f README.md -a -f LICENSE -a -f manifest.json -a -f Menu.qml -a -f Service.qml

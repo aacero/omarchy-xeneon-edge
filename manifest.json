@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.amitcpatel.xeneon-edge",
   "name": "Corsair XENEON EDGE Control",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "p7um",
   "description": "Maps and controls the Corsair XENEON EDGE touchscreen secondary display.",
   "kinds": [
