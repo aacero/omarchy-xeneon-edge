@@ -8,7 +8,8 @@ export XDG_CONFIG_HOME="$HOME/.config"
 export XENEON_EDGE_LIB_ONLY=1
 mkdir -p "$HOME"
 
-# shellcheck source=../scripts/xeneon-edge
+# The source path is resolved from this test's location at runtime.
+# shellcheck disable=SC1091
 source "$(dirname -- "$0")/../scripts/xeneon-edge"
 
 expect_reject() {

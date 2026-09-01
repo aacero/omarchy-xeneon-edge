@@ -176,13 +176,21 @@ menu() {
   esac
 }
 
-if [[ "${XENEON_EDGE_LIB_ONLY:-0}" == 1 ]]; then return 0 2>/dev/null || exit 0; fi
+if [[ "${XENEON_EDGE_LIB_ONLY:-0}" == 1 ]]; then
+  if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
+  exit 0
+fi
 
 need jq; need hyprctl
 case "${1:-status}" in
   status) status;; apply) lua_apply true; notify "Touch mapped to $(output_name)";;
   touch)
-    case "${2:-toggle}" in on) lua_apply true;; off) lua_apply false;; toggle) [[ "$(touch_enabled)" == true ]] && lua_apply false || lua_apply true;; *) fail "touch expects on, off, or toggle";; esac
+    case "${2:-toggle}" in
+      on) lua_apply true;;
+      off) lua_apply false;;
+      toggle) if [[ "$(touch_enabled)" == true ]]; then lua_apply false; else lua_apply true; fi;;
+      *) fail "touch expects on, off, or toggle";;
+    esac
     notify "Touch $([[ "$(touch_enabled)" == true ]] && printf enabled || printf disabled)";;
   brightness) brightness "${2:-get}";; power) power "${2:-toggle}";; rotate) rotate "${2:-normal}";;
   workspace) [[ "${2:-}" =~ ^[0-9]+$ ]] || fail "workspace expects a number"; hyprctl dispatch moveworkspacetomonitor "${2} $(output_name)" >/dev/null;;
