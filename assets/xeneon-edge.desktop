@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=XENEON EDGE Control
-Comment=Control the Corsair XENEON EDGE touchscreen display
-Exec=xeneon-edge menu
-Icon=video-display
-Terminal=false
-Categories=Settings;HardwareSettings;

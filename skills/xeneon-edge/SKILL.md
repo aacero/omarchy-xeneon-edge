@@ -23,7 +23,5 @@ Commands:
 - `workspace <number>`: move a workspace to the XENEON.
 - `menu`: open the Zenity control panel.
 - `doctor`: print actionable diagnostics.
-- `install`: add persistent Hyprland integration and a desktop entry.
-- `uninstall`: remove only files and config lines owned by this plugin.
 
 After persistent Hyprland changes, run `hyprctl reload` and `hyprctl configerrors`. Do not claim physical brightness support unless `ddcutil getvcp 10` succeeds.

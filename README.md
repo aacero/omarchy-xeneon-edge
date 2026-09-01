@@ -18,14 +18,8 @@ An Omarchy Shell plugin that makes the Corsair XENEON EDGE work properly as a to
 
 - Omarchy Quattro with Hyprland and Omarchy Shell plugin support
 - `bash`, `jq`, `hyprctl`, `zenity`, and `notify-send`
-- `ddcutil` for hardware brightness control (optional)
+- The optional `ddcutil` package for hardware brightness control
 - A connected Corsair XENEON EDGE and its USB touchscreen cable
-
-Install optional brightness support with:
-
-```bash
-omarchy pkg add ddcutil
-```
 
 ## Installation
 
@@ -33,7 +27,7 @@ omarchy pkg add ddcutil
 omarchy plugin add https://github.com/amitcpatel/omarchy-xeneon-edge.git --enable --yes
 ```
 
-Enabling the plugin applies the touch mapping. It does not require `sudo`, install a daemon, or overwrite Hyprland configuration.
+Enabling the plugin applies the touch mapping without installing a daemon or overwriting Hyprland configuration.
 
 ## Usage
 
@@ -65,10 +59,6 @@ The plugin stores only control state in `~/.config/xeneon-edge/settings`. You ma
 ## Privacy and security
 
 The plugin runs locally and makes no network requests. It invokes `hyprctl` for input/display control, `ddcutil` for optional monitor brightness, and desktop notification/menu tools. Omarchy plugins execute as unsandboxed user code; review the source before installation.
-
-## Standalone mode
-
-The included `scripts/install` helper is an optional, explicitly invoked compatibility path for users who want the `xeneon-edge` command outside Omarchy Shell. It adds an isolated Hyprland include and desktop entry; `scripts/uninstall` removes only those plugin-owned integration files.
 
 ## License
 

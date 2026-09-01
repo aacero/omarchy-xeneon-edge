@@ -1,6 +1,6 @@
 {
   "name": "corsair-xeneon-edge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Configure and control the Corsair XENEON EDGE touchscreen on Hyprland/Omarchy.",
   "author": {
     "name": "amitcpatel"

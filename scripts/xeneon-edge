@@ -130,8 +130,6 @@ menu() {
   esac
 }
 
-install_plugin() { exec "$PLUGIN_ROOT/scripts/install"; }
-
 need jq; need hyprctl
 case "${1:-status}" in
   status) status;; apply) lua_apply true; notify "Touch mapped to $(output_name)";;
@@ -140,7 +138,7 @@ case "${1:-status}" in
     notify "Touch $([[ "$(touch_enabled)" == true ]] && printf enabled || printf disabled)";;
   brightness) brightness "${2:-get}";; power) power "${2:-toggle}";; rotate) rotate "${2:-normal}";;
   workspace) [[ "${2:-}" =~ ^[0-9]+$ ]] || fail "workspace expects a number"; hyprctl dispatch moveworkspacetomonitor "${2} $(output_name)" >/dev/null;;
-  menu) menu;; install) install_plugin;; uninstall) exec "$PLUGIN_ROOT/scripts/uninstall";;
+  menu) menu;;
   doctor) status; printf '\nUSB devices:\n'; lsusb | grep -Ei 'corsair|touchscreen' || true; printf '\nDDC/CI:\n'; ddcutil detect --brief 2>&1 || true; printf '\nHyprland errors:\n'; hyprctl configerrors;;
   *) fail "unknown command: $1";;
 esac
