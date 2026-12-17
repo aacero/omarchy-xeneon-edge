@@ -1,6 +1,17 @@
-# Corsair XENEON EDGE Control for Omarchy
+<div align="center">
+  <a href="https://aacero.github.io/blog/">
+    <img src="docs/media/la-owl.png" alt="The Lapsed Academic's Workbench" width="200">
+  </a>
 
-[![Blog](https://img.shields.io/badge/Blog-The%20Lapsed%20Academic's%20Workbench-58a6ff)](https://aacero.github.io/blog/)
+  <h1>Corsair XENEON EDGE Control for Omarchy</h1>
+
+  <p>Omarchy Shell plugin for Corsair XENEON EDGE touch mapping, DDC/CI brightness, DPMS power, rotation &amp; workspaces</p>
+
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="License: MIT"></a>
+    <a href="https://aacero.github.io/blog/"><img src="https://img.shields.io/badge/Blog-The%20Lapsed%20Academic's%20Workbench-58a6ff" alt="Blog"></a>
+  </p>
+</div>
 
 An Omarchy Shell plugin that makes the Corsair XENEON EDGE work properly as a touchscreen secondary display. It auto-detects the XENEON output and its separate USB digitizer, maps touch to the correct monitor, and provides controls for touch, brightness, power, orientation, and workspaces.
 
